@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Pilot through 15 space sectors in Gravity Rush, a free browser game about gravity, flying cars, and orbital heists."><title>Gravity Rush · 15 Sector Campaign</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060916;color:#e9f4ff;font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%} .hud{position:absolute;inset:0;pointer-events:none;padding:25px 32px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(180deg,#050818ad,transparent 23%,transparent 73%,#050818b8)}.top,.bottom{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.brand{font-size:11px;letter-spacing:3px;color:#73e9ff;font-weight:750}.name{font-size:clamp(23px,3vw,42px);font-weight:850;letter-spacing:-2px;line-height:1.15}.sub{color:#91a9c3;font-size:10px;letter-spacing:2px}.stats{display:flex;gap:9px}.box{background:#0a1429bd;border:1px solid #6792ba46;border-radius:12px;padding:10px 17px;min-width:95px;backdrop-filter:blur(12px)}.label{font-size:10px;color:#91a9c3;letter-spacing:1.8px;font-weight:700}.value{font-size:26px;font-weight:750;font-variant-numeric:tabular-nums}.gold{color:#ffd27d}.cyan{color:#76edff}.bottom{align-items:flex-end}.panel{background:#0a1429c9;border:1px solid #6792ba55;border-radius:14px;padding:15px 18px;backdrop-filter:blur(16px);min-width:230px}.meter{height:6px;border-radius:5px;background:#24364c;overflow:hidden;margin:9px 0}.fill{height:100%;background:linear-gradient(90deg,#4274ff,#64f4ff);box-shadow:0 0 12px #50e8ff}.keys{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:#adc3d8;font-size:12px}kbd{border:1px solid #57728e;background:#17273b;padding:3px 7px;border-radius:5px;color:#e0f5ff;font:600 11px system-ui}.mission{font-size:14px;font-weight:650;margin-top:5px}.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#04091a62;backdrop-filter:blur(3px)}.overlay[hidden]{display:none}.card{width:min(480px,90vw);padding:32px;border:1px solid #6cabc56b;background:linear-gradient(145deg,#101e35ed,#080e20f5);border-radius:22px;box-shadow:0 25px 100px #0008,0 0 45px #29bfff17}.card h1{font-size:clamp(34px,5vw,57px);line-height:.98;letter-spacing:-3px;margin:15px 0}.card p{color:#b3c8dc;line-height:1.55;font-size:15px}.card button{pointer-events:auto;width:100%;background:linear-gradient(100deg,#64efff,#78a1ff);color:#071526;border:0;border-radius:10px;padding:14px;font-weight:800;font-size:15px;cursor:pointer;margin-top:12px}.card button:hover{filter:brightness(1.15)}.tiny{font-size:11px;color:#90a7c1;margin-top:12px}.tools{pointer-events:auto;display:flex;gap:8px;justify-content:flex-end;margin-top:9px}.tools button{color:#bceaff;background:#101d30cc;border:1px solid #416079;border-radius:8px;padding:7px 10px;cursor:pointer}.toast{position:absolute;left:50%;top:20%;transform:translateX(-50%);background:#102439dc;border:1px solid #69dfff7a;padding:9px 17px;border-radius:30px;color:#a6f5ff;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s}.touch{position:absolute;bottom:110px;left:15px;right:15px;display:none;justify-content:space-between;pointer-events:none}.touch button{pointer-events:auto;background:#17344ccc;color:white;border:1px solid #70c7e8;border-radius:15px;padding:15px;touch-action:none}.touch div{display:flex;gap:7px}@media(pointer:coarse){.touch{display:flex}.keys{display:none}}@media(max-width:650px){.hud{padding:12px}.box{min-width:55px;padding:7px}.stats{gap:4px}.value{font-size:19px}.sub{display:none}.panel{min-width:150px;padding:10px}.keys{font-size:10px}.brand{letter-spacing:1px}}
+.level-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:14px 0 4px}.card .level-picker button{margin:0;width:100%;padding:9px 4px;background:#162b44;color:#bceaff;border:1px solid #456984;font-size:12px}.card .level-picker button:disabled{opacity:.35;cursor:default}.card .level-picker button.selected{background:#61dcf3;color:#071526}.card{max-height:94vh;overflow:auto}
+</style></head><body>
+<canvas id="scene"></canvas>
+<div class="hud"><div class="top"><div><div class="brand">◈ &nbsp; ORBITAL DIVISION / 2090</div><div class="name">GRAVITY RUSH</div><div class="sub" id="sectorLabel">SECTOR 01 / AZURE BELT</div></div><div><div class="stats"><div class="box"><div class="label">TIME</div><div id="time" class="value">60</div></div><div class="box"><div class="label">CREDITS</div><div id="score" class="value gold">0</div></div></div><div class="tools"><button id="sound" title="Toggle sound">♪ OFF</button><button id="pause" title="Pause or resume">Ⅱ</button></div></div></div>
+<div class="bottom"><div class="panel"><div class="label">ION RESERVE</div><div class="meter"><div class="fill" id="fuel" style="width:100%"></div></div><div class="sub" id="speed">VELOCITY 0</div></div><div class="panel keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move <kbd>SPACE</kbd> Boost <kbd>P</kbd> Pause</div><div class="panel"><div class="label">MISSION STATUS</div><div id="mission" class="mission cyan">Collect energy cores</div></div></div></div>
+<div id="toast" class="toast"></div>
+<div class="touch"><div><button data-key="a">◀</button><button data-key="w">▲</button><button data-key="s">▼</button><button data-key="d">▶</button></div><button data-key=" ">BOOST</button></div>
+<div id="overlay" class="overlay"><div class="card"><div class="brand" id="briefLabel">◈ &nbsp; FLIGHT BRIEFING / 001</div><h1 id="headline">Orbital<br><span class="cyan">Heist</span></h1><p id="brief">Pilot an experimental gravity car through the orbital belt. Collect three golden energy cores, then reach the cyan extraction gate. Use planetary gravity to build speed.</p><div class="keys"><kbd>W A S D</kbd> or arrows to fly · <kbd>SPACE</kbd> boost</div><div id="levelPicker" class="level-picker" aria-label="Sector selection"></div>
+<button id="start">Launch mission →</button><div class="tiny" id="sectorInfo">60 SECOND RUN · Avoid rocks and planetary surfaces</div></div></div>
+<script>
+const canvas=document.querySelector('#scene'),c=canvas.getContext('2d'),$=id=>document.getElementById(id);
+let W,H,dpr,scale,cx,cy;function resize(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=W*dpr;canvas.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(W/1050,H/650);cx=W/2;cy=H*.51}addEventListener('resize',resize);resize();
+let seed=1289;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+const stars=Array.from({length:500},()=>[rand(),rand(),rand(),rand()]);
+// Each sector has its own gravity wells, cargo placement and debris field.
+const sectors=[
+ {name:'Azure Belt',subtitle:'Flight training',seconds:60,need:3,debris:17,gravity:1,planets:[[-305,-105,69,0],[245,105,57,1],[55,-175,32,2]],cores:[[-115,115],[100,15],[350,-135],[-120,-170],[360,170]]},
+ {name:'Violet Reach',subtitle:'Dense orbital lanes',seconds:60,need:3,debris:23,gravity:1.15,planets:[[-240,20,65,1],[40,-115,59,2],[280,80,67,0]],cores:[[-320,-155],[-70,120],[170,-150],[380,155],[370,-70]]},
+ {name:'Helios Drift',subtitle:'Moving debris field',seconds:65,need:4,debris:27,gravity:1.25,planets:[[-255,-110,56,2],[5,30,73,0],[260,-105,57,1]],cores:[[-310,115],[-100,-165],[120,150],[370,45],[355,-180]]},
+ {name:'Titan Corridor',subtitle:'Strong gravity wells',seconds:65,need:4,debris:31,gravity:1.6,planets:[[-240,-95,78,0],[-50,125,55,1],[175,-85,80,2],[340,115,45,1]],cores:[[-340,100],[-90,-175],[85,165],[290,-175],[425,0]]},
+ {name:'Singularity Run',subtitle:'Final extraction',seconds:70,need:5,debris:36,gravity:2,planets:[[-255,-80,65,1],[-20,10,82,0],[245,-60,70,2]],cores:[[-340,155],[-120,-170],[100,155],[370,110],[380,-170],[100,-175]]}
+ ,{name:'Nebula Passage',subtitle:'Cross the outer dust lanes',seconds:70,need:4,debris:32,gravity:1.35,gate:[420,170],planets:[[-220,90,60,1],[20,-100,65,2],[275,40,60,0]],cores:[[-325,-150],[-110,-165],[-40,155],[150,145],[390,-150]]}
+ ,{name:'Cobalt Divide',subtitle:'Navigate opposing gravity wells',seconds:70,need:5,debris:34,gravity:1.5,gate:[-420,-165],planets:[[-260,-5,65,0],[-20,90,65,1],[200,-75,75,2]],cores:[[-345,160],[-120,-165],[45,-165],[135,165],[380,110],[390,-170]]}
+ ,{name:'Pulsar Run',subtitle:'Track drifting energy cores',seconds:70,need:5,debris:36,gravity:1.65,mobile:true,gate:[425,-165],planets:[[-235,-95,68,2],[0,40,72,0],[265,55,58,1]],cores:[[-330,145],[-95,-170],[100,-165],[135,160],[380,150],[365,-100]]}
+ ,{name:'Ember Halo',subtitle:'Dense debris and mobile cargo',seconds:70,need:5,debris:39,gravity:1.8,mobile:true,gate:[400,165],planets:[[-250,0,70,1],[-30,-130,48,0],[170,35,77,2]],cores:[[-335,-160],[-115,140],[50,165],[95,-160],[345,-140],[420,0]]}
+ ,{name:'Neutron Strait',subtitle:'Fly through powerful wells',seconds:75,need:5,debris:38,gravity:2.1,mobile:true,gate:[-420,-165],planets:[[-260,65,65,0],[-70,-90,72,1],[135,85,72,2],[305,-90,50,0]],cores:[[-345,-130],[-150,165],[25,-180],[35,25],[285,165],[425,35]]}
+ ,{name:'Phantom Orbit',subtitle:'Collect cargo in a shifting field',seconds:75,need:6,debris:40,gravity:1.9,mobile:true,gate:[425,165],planets:[[-230,-100,65,1],[-45,100,55,2],[170,-95,70,0],[325,60,48,1]],cores:[[-345,155],[-115,-170],[25,-165],[80,170],[275,-180],[415,-75],[230,160]]}
+ ,{name:'Gravity Crown',subtitle:'Multiple strong gravity wells',seconds:75,need:6,debris:39,gravity:2.5,mobile:true,gate:[-425,-165],planets:[[-255,10,68,2],[-30,-90,63,0],[175,80,73,1],[350,-100,50,2]],cores:[[-350,160],[-150,-165],[-90,155],[75,-170],[280,160],[430,15],[245,-175]]}
+ ,{name:'Dark Matter Rim',subtitle:'Thread the outer asteroid belt',seconds:80,need:6,debris:42,gravity:2.2,mobile:true,gate:[420,-165],planets:[[-255,-105,57,0],[-90,95,65,1],[90,-75,68,2],[280,90,63,0]],cores:[[-345,160],[-150,-175],[-10,-160],[10,170],[190,165],[210,-175],[425,15]]}
+ ,{name:'Event Horizon',subtitle:'Extreme gravity extraction',seconds:80,need:6,debris:40,gravity:2.8,mobile:true,gate:[400,165],planets:[[-245,-90,70,1],[-5,15,85,0],[245,-65,74,2]],cores:[[-345,155],[-125,-175],[-100,160],[110,-175],[145,150],[370,-170],[420,20]]}
+ ,{name:'Omega Singularity',subtitle:'Final campaign challenge',seconds:85,need:7,debris:43,gravity:3.2,mobile:true,gate:[420,-165],planets:[[-255,-85,65,0],[-95,100,60,1],[90,-85,72,2],[280,85,60,0]],cores:[[-350,160],[-345,-175],[-155,-175],[0,-190],[15,175],[195,175],[200,-180],[415,15]]}
+];
+function planetTexture(p){
+ let a=document.createElement('canvas');a.width=a.height=256;let g=a.getContext('2d'),im=g.createImageData(256,256);
+ for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  let u=(x-127.5)/124,v=(y-127.5)/124,z=Math.sqrt(Math.max(0,1-u*u-v*v)),r=u*u+v*v,i=(y*256+x)*4;if(r>1)continue;
+  let n=Math.sin(16*u+4*Math.sin(9*v))+Math.sin(33*v+5*Math.sin(8*u))*.45+Math.sin(72*v+13*u)*.2;
+  let light=Math.max(.07,-.45*u-.55*v+.72*z),band=.83+n*.12;
+  for(let k=0;k<3;k++)im.data[i+k]=Math.min(255,p.col[k]*light*band+Math.pow(1-z,5)*35);
+  im.data[i+3]=255
+ }g.putImageData(im,0,0);return a
+}
+const palette=[[64,113,190],[175,79,142],[80,159,173]];
+let planets=[],rocks=[],cores=[],level=0,unlocked=0,sector;
+
+try{unlocked=Math.max(0,Math.min(sectors.length-1,Number(localStorage.getItem('gravityRushUnlocked'))||0))}catch{}
+const gate={x:-425,y:145},spawn={x:-390,y:95};
+function loadSector(n){
+ level=n;sector=sectors[n];seed=1289+n*713;
+ [gate.x,gate.y]=sector.gate||[-425,145];
+ planets=sector.planets.map(([x,y,r,k])=>{let p={x,y,r,col:palette[k]};p.tex=planetTexture(p);return p});
+ cores=sector.cores.map(([x,y])=>({x,y}));rocks=[];
+ for(let tries=0;rocks.length<sector.debris&&tries<1500;tries++){
+  let r={x:(rand()-.5)*880,y:(rand()-.5)*420,r:8+rand()*13,rot:rand()*6,shape:Array.from({length:9},()=>.75+rand()*.35)};
+  if([spawn,gate,...cores].some(o=>Math.hypot(r.x-o.x,r.y-o.y)<r.r+38))continue;
+  if(planets.some(p=>Math.hypot(r.x-p.x,r.y-p.y)<p.r+r.r+22))continue;
+  if(rocks.some(p=>Math.hypot(r.x-p.x,r.y-p.y)<p.r+r.r+8))continue;
+  r.baseX=r.x;r.baseY=r.y;r.phase=rand()*6.28;r.drift=n>=2?5+rand()*10:0;rocks.push(r);
+ }
+ $('sectorLabel').textContent='SECTOR '+String(n+1).padStart(2,'0')+' / '+sector.name.toUpperCase();
+}
+function project(x,y,z=0){let perspective=1/(1+y*.00038);return [cx+x*scale*perspective,cy+(y*.76-z*.85)*scale*perspective]}
+function line(points,color,width=1){c.beginPath();points.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+function ellipse(x,y,rx,ry,color,fill=false){c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);if(fill){c.fillStyle=color;c.fill()}else{c.strokeStyle=color;c.stroke()}}
+function glow(x,y,r,color){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)}
+function background(t){c.fillStyle='#050817';c.fillRect(0,0,W,H);glow(W*.72,H*.35,W*.5,'#24204e');glow(W*.18,H*.6,W*.38,level%3===1?'#362044':level%3===2?'#123e45':'#12334b');for(let [x,y,r,b] of stars){c.globalAlpha=.35+.55*(.5+.5*Math.sin(t*.7+b*20));c.fillStyle=b>.8?'#94eaff':'#c5d5ff';c.fillRect(x*W,y*H,r> .95?2:1,r>.95?2:1)}c.globalAlpha=1;
+ // distant gas giant
+ let x=W*.91,y=H*.04,r=Math.min(W,H)*.29;glow(x,y,r*1.5,'#59366a');c.globalAlpha=.55;c.drawImage(planets[1].tex,x-r,y-r,r*2,r*2);c.globalAlpha=1;
+}
+function grid(){for(let x=-480;x<=480;x+=40){let pts=[];for(let y=-225;y<=225;y+=15)pts.push(project(x,y));line(pts,'#527faa19',1)}for(let y=-220;y<=220;y+=40){let pts=[];for(let x=-480;x<=480;x+=20)pts.push(project(x,y));line(pts,'#527faa24',1)}let pts=[[-480,-225],[480,-225],[480,225],[-480,225],[-480,-225]].map(v=>project(...v));line(pts,'#65b8df55',1.5)}
+function field(p,t){
+ for(let j=1;j<=3;j++){let pts=[];for(let k=0;k<=80;k++){let a=k/80*Math.PI*2,r=p.r+20*j;pts.push(project(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r))}
+ line(pts,'#69b9ff19',1)}
+}
+function drawPlanet(p,t){let [x,y]=project(p.x,p.y),r=p.r*scale/(1+p.y*.00038);glow(x,y,r*1.65,'#29477970');for(let j=0;j<3;j++)ellipse(x,y+r*.18,r*(1.35+j*.18),r*(.35+j*.05),'#7398e32e');c.drawImage(p.tex,x-r,y-r,r*2,r*2);c.lineWidth=1.2;ellipse(x,y,r*.98,r*.98,'#80b9ff80');for(let j=0;j<2;j++){let a=t*.18+j*Math.PI;let pts=[];for(let k=0;k<35;k++){let q=a+k*.025;pts.push([x+Math.cos(q)*r*1.85,y+Math.sin(q)*r*.72])}line(pts,'#77baff55',1.4)}}
+function rock(r,t){let [x,y]=project(r.x,r.y),s=r.r*scale/(1+r.y*.00038);c.save();c.translate(x,y);c.rotate(r.rot+t*.035);let verts=r.shape.map((v,i)=>[Math.cos(i*6.283/9)*s*v,Math.sin(i*6.283/9)*s*v*.76]);c.beginPath();verts.forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();let g=c.createLinearGradient(-s,-s,s,s);g.addColorStop(0,'#788298');g.addColorStop(.45,'#3d485f');g.addColorStop(1,'#151e30');c.fillStyle=g;c.fill();c.strokeStyle='#8997aa77';c.stroke();verts.forEach((v,i)=>{line([v,[s*.13,-s*.12],verts[(i+1)%9]],'#b2bed329')});c.restore()}
+function core(o,t){let [x,y]=project(o.x,o.y,12),s=scale*(1+.12*Math.sin(t*3+o.x));glow(x,y,29*s,'#ffb94d75');c.save();c.translate(x,y);c.rotate(Math.sin(t*1.4+o.x)*.15);let pts=[[0,-13*s],[9*s,-4*s],[6*s,8*s],[0,14*s],[-7*s,6*s],[-9*s,-4*s]];c.beginPath();pts.forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.fillStyle='#ffbd45';c.fill();line([pts[0],[0,4*s],pts[2]],'#fff1b7',2);ellipse(0,14*s,15*s,4*s,'#ffcf6c77');c.restore()}
+function portal(t){let [x,y]=project(gate.x,gate.y,14),s=scale;glow(x,y,55*s,'#22dbff60');c.save();c.translate(x,y);c.rotate(-.22);for(let i=0;i<3;i++){c.lineWidth=i===0?3:1;ellipse(0,0,(19+i*5)*s,(32+i*4)*s,i===0?'#71f4ff':'#4fbbdf77')}c.setLineDash([5,9]);c.lineDashOffset=-t*15;ellipse(0,0,29*s,42*s,'#a5faff');c.setLineDash([]);c.restore()}
+let state='ready',keys={},player,items,credits,remaining,fuel,trail,elapsed=0,last=0,toastUntil=0,hitCooldown=0,sound=false,audio;
+function beep(f=440){if(!sound)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.055,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.15);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.16)}catch{}}
+function reset(){loadSector(level);player={...spawn,vx:0,vy:0,angle:0};items=cores.map((o,i)=>({...o,baseX:o.x,baseY:o.y,phase:i*1.7,got:false}));credits=0;remaining=sector.seconds;fuel=100;trail=[];hitCooldown=0;keys={};sectorTime=0;updateHud()}
+let sectorTime=0;
+function notice(s){$('toast').textContent=s;$('toast').style.opacity=1;toastUntil=elapsed+(s.length>65?6:2)}
+function picker(){
+ let el=$('levelPicker');el.innerHTML='';
+ sectors.forEach((s,i)=>{let b=document.createElement('button');b.textContent=String(i+1).padStart(2,'0');b.title=s.name;b.disabled=i>unlocked;b.className=i===level?'selected':'';b.onclick=()=>{level=i;reset();briefing()};el.appendChild(b)});
+}
+function briefing(){
+ state='ready';$('briefLabel').textContent='◈   FLIGHT BRIEFING / '+String(level+1).padStart(3,'0');
+ let headline=$('headline');headline.textContent='';
+ let words=sector.name.split(' '),accent=document.createElement('span');accent.className='cyan';accent.textContent=words.pop();
+ if(words.length)headline.appendChild(document.createTextNode(words.join(' ')+' '));headline.appendChild(accent);
+ $('brief').textContent=sector.subtitle+'. Collect '+sector.need+' energy cores and return to the cyan extraction gate. Watch the gravity wells'+(level>=2?' and drifting debris.':'.');
+ $('sectorInfo').textContent=sector.seconds+' SECOND RUN · '+(level+1)+' / '+sectors.length+' SECTORS';
+ $('start').textContent='Launch sector '+(level+1)+' →';$('overlay').hidden=false;picker();
+}
+function launch(){reset();state='playing';$('overlay').hidden=true;notice('Sector '+(level+1)+' · Collect '+sector.need+' cores');beep(650)}
+function finish(win){
+ state='end';let final=level===sectors.length-1;
+ if(win){unlocked=Math.max(unlocked,Math.min(sectors.length-1,level+1));try{localStorage.setItem('gravityRushUnlocked',String(unlocked))}catch{}}
+ $('headline').innerHTML=win?(final?'Campaign <span class="cyan">complete</span>':'Sector <span class="cyan">cleared</span>'):'Mission <span class="cyan">ended</span>';
+ $('brief').textContent=win?'Extraction successful. Credits secured: '+credits+'. '+(final?'All 15 sectors are complete.':'Next destination: '+sectors[level+1].name+'.'):'Time expired. Credits collected: '+credits+'. Retry this mission.';
+ $('start').textContent=win&&!final?'Next sector →':'Fly again →';$('overlay').hidden=false;beep(win?880:180);
+ if(win&&!final){$('levelPicker').innerHTML=''}else picker();
+ state=win&&!final?'advance':'end';
+}
+function pause(){if(state==='playing'){state='paused';$('levelPicker').innerHTML='';$('headline').textContent='Flight paused';$('brief').textContent='Your mission is on hold.';$('start').textContent='Resume flight →';$('overlay').hidden=false}else if(state==='paused'){state='playing';$('overlay').hidden=true}}
+$('start').onclick=()=>{if(state==='paused')pause();else{if(state==='advance')level++;launch()}};$('pause').onclick=pause;$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♪ ON':'♪ OFF';beep(550)};
+function key(e,down){let k=e.key.toLowerCase();if(k==='arrowup')k='w';if(k==='arrowdown')k='s';if(k==='arrowleft')k='a';if(k==='arrowright')k='d';if(['w','a','s','d',' '].includes(k)){e.preventDefault();keys[k]=down}if(down&&!e.repeat&&k==='p')pause()}
+addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>{keys={};if(state==='playing')pause()});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
+function updateHud(){$('time').textContent=Math.ceil(remaining);$('score').textContent=credits;$('fuel').style.width=fuel+'%';$('speed').textContent='VELOCITY '+Math.round(Math.hypot(player.vx,player.vy));$('mission').textContent=credits>=sector.need*100?'Reach extraction gate':('Collect cores · '+credits/100+'/'+sector.need)}
+function step(dt){if(state!=='playing')return;sectorTime+=dt;
+if(sector.mobile)for(let o of items){o.x=o.baseX+Math.sin(sectorTime*.65+o.phase)*12;o.y=o.baseY+Math.cos(sectorTime*.8+o.phase)*8}
+for(let r of rocks){r.x=r.baseX+Math.sin(sectorTime*.55+r.phase)*r.drift;r.y=r.baseY+Math.cos(sectorTime*.45+r.phase)*r.drift*.6}
+remaining=Math.max(0,remaining-dt);if(!remaining){finish(false);return}hitCooldown=Math.max(0,hitCooldown-dt);
+let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0),len=Math.hypot(dx,dy);if(len){dx/=len;dy/=len;player.angle=Math.atan2(dy,dx)}
+let boosting=keys[' ']&&fuel>1&&len>0;if(boosting)fuel=Math.max(0,fuel-38*dt);else fuel=Math.min(100,fuel+15*dt);
+player.vx+=dx*(boosting?330:130)*dt;player.vy+=dy*(boosting?330:130)*dt;
+for(let p of planets){let x=p.x-player.x,y=p.y-player.y,d=Math.max(1,Math.hypot(x,y));let force=Math.min(100,11500*sector.gravity/(d*d));player.vx+=x/d*force*dt;player.vy+=y/d*force*dt;if(d<p.r*.84&&hitCooldown<=0){player.vx=-x/d*105;player.vy=-y/d*105;hitCooldown=1;remaining=Math.max(0,remaining-3);notice('Gravity impact −3 seconds');beep(150)}}
+let drag=Math.pow(.985,dt*60);player.vx*=drag;player.vy*=drag;let speed=Math.hypot(player.vx,player.vy);if(speed>310){player.vx*=310/speed;player.vy*=310/speed}player.x+=player.vx*dt;player.y+=player.vy*dt;
+if(Math.abs(player.x)>470){player.x=Math.sign(player.x)*470;player.vx*=-.65}if(Math.abs(player.y)>215){player.y=Math.sign(player.y)*215;player.vy*=-.65}
+for(let r of rocks)if(Math.hypot(player.x-r.x,player.y-r.y)<r.r+9&&hitCooldown<=0){player.vx*=-.6;player.vy*=-.6;player.x+=player.vx*dt*3;player.y+=player.vy*dt*3;hitCooldown=1;remaining=Math.max(0,remaining-2);notice('Debris impact −2 seconds');beep(160)}
+for(let o of items)if(!o.got&&Math.hypot(player.x-o.x,player.y-o.y)<26){o.got=true;credits+=100;notice(credits>=sector.need*100?'Gate unlocked · Return to extraction':'+100 energy credits');beep(820)}
+if(credits>=sector.need*100&&Math.hypot(player.x-gate.x,player.y-gate.y)<35){finish(true)}
+trail.push({x:player.x,y:player.y,a:1,boost:boosting});if(trail.length>38)trail.shift();updateHud()}
+// Low-poly hull rendered in depth order with a tilted perspective camera.
+const hull=[
+ [24,0,0],[7,-8,2],[-16,-9,1],[-20,0,0],[-16,9,1],[7,8,2],
+ [2,0,7],[-12,0,5],[0,0,-5],
+ [-12,-23,-2],[4,-12,-1],[-19,-12,-2],
+ [-12,23,-2],[4,12,-1],[-19,12,-2],
+ [-5,-5,4],[7,-4,4],[15,0,3],[7,4,4],[-5,5,4],[2,0,8]
+];
+const faces=[
+ [[0,1,6],'#a1c4dd'],[[1,2,7,6],'#537c9e'],[[2,3,7],'#385a77'],
+ [[3,4,7],'#29445d'],[[4,5,6,7],'#6d91ac'],[[5,0,6],'#8bb7d4'],
+ [[0,5,8],'#365370'],[[5,4,8],'#244158'],[[4,3,8],'#19334b'],
+ [[3,2,8],'#213a53'],[[2,1,8],'#28465d'],[[1,0,8],'#355773'],
+ [[1,10,9,11,2],'#426e91'],[[9,10,11],'#75b5d4'],
+ [[5,4,14,12,13],'#375e80'],[[12,14,13],'#4f91b7'],
+ [[15,16,20],'#276792'],[[16,17,20],'#51a7d0'],[[17,18,20],'#174566'],
+ [[18,19,20],'#23638a'],[[19,15,20],'#4485ad']
+];
+function ship(t){let [x,y]=project(player.x,player.y,13),s=scale*1.23;
+ let ang=player.angle,co=Math.cos(ang),si=Math.sin(ang);
+ let vs=hull.map(([a,b,z])=>{let u=a*co-b*si,v=a*si+b*co;let d=1+v*.0018;return [u/d,(v*.76-z*.9)/d,v*.65+z*.75]});
+ c.save();c.translate(x,y);c.scale(s,s);
+ let tail=vs[3];glow(tail[0],tail[1],22,'#40baff88');
+ let ex=tail[0]-co*(15+Math.sin(t*36)*4),ey=tail[1]-si*.76*(15+Math.sin(t*36)*4);
+ line([[ex,ey],[tail[0],tail[1]]],'#72e7ff',3);
+ faces.map(([ids,col])=>({ids,col,d:ids.reduce((a,i)=>a+vs[i][2],0)/ids.length})).sort((a,b)=>a.d-b.d).forEach(({ids,col})=>{
+ c.beginPath();ids.forEach((i,j)=>j?c.lineTo(vs[i][0],vs[i][1]):c.moveTo(vs[i][0],vs[i][1]));c.closePath();c.fillStyle=col;c.fill();c.strokeStyle='#8bcce34a';c.lineWidth=.65;c.stroke()});
+ line([vs[9].slice(0,2),vs[11].slice(0,2)],'#5df1ff',1.8);
+ line([vs[12].slice(0,2),vs[14].slice(0,2)],'#5df1ff',1.8);
+ c.restore()}
+function render(t){background(t);grid();planets.forEach(p=>field(p,t));planets.forEach(p=>drawPlanet(p,t));rocks.forEach(r=>rock(r,t));portal(t);items.forEach(o=>{if(!o.got)core(o,t)});
+for(let i=1;i<trail.length;i++){let a=project(trail[i-1].x,trail[i-1].y,10),b=project(trail[i].x,trail[i].y,10);line([a,b],trail[i].boost?'#b4a0ff99':'#48dcff88',Math.max(1,i/7*scale))}ship(t);
+if(elapsed>toastUntil)$('toast').style.opacity=0}
+reset();briefing();function frame(ms){let dt=Math.min(.04,(ms-(last||ms))/1000);last=ms;elapsed+=dt;step(dt);render(elapsed);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></body></html>
